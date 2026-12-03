@@ -3,13 +3,15 @@ from __future__ import annotations
 
 import streamlit as st
 
+from app import ui
 from scout.config import get_settings
 from scout.newsletter.store import get_store
 
 
 def render() -> None:
     name = get_settings().newsletter_name
-    st.title(f"Unsubscribe from {name}")
+    ui.hero("Newsletter", f"Unsubscribe from {name}",
+            "Sorry to see you go. Confirm below and you won't get any more emails.")
     token = st.query_params.get("token", "")
     if not token:
         st.info("This page is opened from the unsubscribe link at the bottom of each newsletter.")
@@ -19,7 +21,7 @@ def render() -> None:
         return
     # A button (not an automatic action on page load) so link scanners in mail
     # clients can't unsubscribe people just by fetching the URL.
-    if st.button("Confirm unsubscribe", type="primary"):
+    if st.button("Confirm unsubscribe", type="primary", icon=":material/unsubscribe:"):
         try:
             email = get_store().unsubscribe(token)
         except Exception:

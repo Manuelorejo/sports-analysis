@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import streamlit as st
 import streamlit.components.v1 as components
 
+from app import ui
 from scout.config import get_settings
 from scout.newsletter.issue import get_or_create_issue
 from scout.newsletter.picker import NoCandidate
@@ -25,14 +26,26 @@ def _todays_issue(day: str) -> dict:
 
 def render() -> None:
     cfg = get_settings()
-    st.title(cfg.newsletter_name)
-    st.write(f"One young player (age {cfg.newsletter_max_age} or under) from Europe's top leagues, every morning: "
-             "who he is, what makes him special, and the numbers behind it. Two-minute read, free, "
-             "unsubscribe any time.")
+    ui.hero("Daily newsletter", cfg.newsletter_name,
+            f"One young player, age {cfg.newsletter_max_age} or under, from Europe's top leagues. "
+            "It lands in your inbox every morning. Two-minute read, free, unsubscribe any time.")
 
-    with st.form("subscribe", clear_on_submit=True, border=True):
-        email = st.text_input("Email address", placeholder="you@example.com")
-        ok = st.form_submit_button("Subscribe", type="primary")
+    left, right = st.columns([6, 5], gap="large")
+    with left:
+        ui.features([
+            ("⚽", "One player a day", "Picked from the youngest regulars in the Premier League, LaLiga, "
+                                      "Bundesliga, Serie A and Ligue 1. Never the same player twice."),
+            ("📊", "The numbers behind him", "Percentile ranks against established players in his role, "
+                                            "with a chart of his full profile."),
+            ("👀", "What to watch for", "The things to look out for the next time he plays."),
+        ])
+    with right, st.container(key="card_subscribe"):
+        st.markdown("#### Get it in your inbox")
+        with st.form("subscribe", clear_on_submit=True, border=False):
+            email = st.text_input("Email address", placeholder="you@example.com")
+            ok = st.form_submit_button("Subscribe", type="primary", icon=":material/mail:",
+                                       use_container_width=True)
+        st.caption("Sent at 07:00 UTC. Your address is only used for this newsletter.")
     if ok:
         addr = normalize_email(email)
         if not addr:
@@ -47,8 +60,7 @@ def render() -> None:
                             "resubscribed": "Welcome back, you're subscribed again.",
                             "already": "You're already subscribed."}[outcome])
 
-    st.divider()
-    st.subheader("Preview today's issue")
+    st.markdown("### Today's issue")
     day = datetime.now(timezone.utc).date().isoformat()
     if not st.toggle("Show today's newsletter", value=False):
         st.caption("The issue is generated the first time someone opens it (about 30 seconds), "
@@ -64,6 +76,7 @@ def render() -> None:
             st.error(f"Couldn't build today's issue ({type(exc).__name__}: {exc}).")
             return
     st.caption(f"**Subject:** {issue['subject']} · status: {issue['status']}")
-    components.html(personalise(issue["html"], None), height=1900, scrolling=True)
+    with st.container(key="card_preview"):
+        components.html(personalise(issue["html"], None), height=1900, scrolling=True)
     with st.expander("Plain-text version"):
         st.text(personalise(issue["text"], None))

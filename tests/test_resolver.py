@@ -93,3 +93,22 @@ def test_resolver_degrades_when_transfermarkt_down(load, monkeypatch):
     res = R.Resolver(SqliteIdStore(), use_goal_api=False).resolve_id(562727)
     assert res.status == "resolved" and res.ids.tm_id is None
     assert any("Transfermarkt unavailable" in w for w in res.warnings)
+
+
+def test_missing_tm_link_is_retried_next_time(load, monkeypatch):
+    """A blocked Transfermarkt search must not leave the player unlinked until the record ages out."""
+    from scout.sources.http import SourceError
+
+    raya = fotmob.parse_player(load("fotmob_player_david_raya.json"))
+    monkeypatch.setattr(fotmob, "get_player", lambda pid: raya)
+    store = SqliteIdStore()
+
+    def blocked(name):
+        raise SourceError("transfermarkt", "HTTP 202 challenge page", status=202)
+
+    monkeypatch.setattr(transfermarkt, "search", blocked)
+    assert R.Resolver(store, use_goal_api=False).resolve_id(562727).ids.tm_id is None
+
+    monkeypatch.setattr(transfermarkt, "search", lambda n: [transfermarkt.TMSearchHit(
+        262749, "david-raya", raya.name, raya.club, "GK", raya.age, raya.nationality)])
+    assert R.Resolver(store, use_goal_api=False).resolve_id(562727).ids.tm_id == 262749

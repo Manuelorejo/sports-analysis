@@ -149,7 +149,10 @@ class Resolver:
             return Resolution("not_found", warnings=[f"Player profile unavailable: {exc}"])
 
         ids = self.store.get(fotmob_id)
-        stale = ids is None or ids.age_days() > REFRESH_AFTER_DAYS or norm_club(ids.club) != norm_club(profile.club)
+        # No Transfermarkt link usually means the search was blocked or failed last time
+        # (one bad moment shouldn't cost the injury section for 30 days), so try again.
+        stale = (ids is None or ids.age_days() > REFRESH_AFTER_DAYS
+                 or norm_club(ids.club) != norm_club(profile.club) or ids.tm_id is None)
         if stale:
             ids = self._link_secondary(profile, previous=ids, warnings=warnings)
         if confirmed:

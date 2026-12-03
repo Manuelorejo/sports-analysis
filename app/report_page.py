@@ -4,7 +4,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
-from scout.analytics.classify import Point
+from app import ui
 from scout.charts.interactive import category_bars_plotly
 from scout.db import get_id_store
 from scout.export import chart_pngs, to_html, to_pdf
@@ -15,7 +15,10 @@ from scout.resolver import Resolver
 FOCUS_TO_CATEGORY = {"attacking": Category.ATTACKING, "passing": Category.PASSING,
                      "possession": Category.POSSESSION, "defending": Category.DEFENDING,
                      "goalkeeping": Category.GOALKEEPING}
-RISK_ICON = {"low": "🟢", "moderate": "🟠", "high": "🔴"}
+# Availability risk is a status, so it gets status colours, always next to the word.
+RISK_COLOUR = {"low": "#1f9d55", "moderate": "#e08a00", "high": "#d64545"}
+EXAMPLES = ["Full scouting report on Lamine Yamal", "Rodri, focus on his defending",
+            "Kobbie Mainoo's passing", "Report on Désiré Doué"]
 
 
 @st.cache_resource
@@ -34,14 +37,26 @@ def _generate(res, parsed: ParsedRequest) -> None:
         status.update(label=f"Report on {rep.profile.name} ready", state="complete")
 
 
-def render() -> None:
-    st.title("Scouting report")
-    st.caption("Ask for any player, e.g. *Full scouting report on Lamine Yamal* or "
-               "*Rodri from Barcelona, focus on his defending*.")
+def _use_example() -> None:
+    st.session_state.prompt_text = st.session_state.example
+    st.session_state.example = None
+    st.session_state.run_example = True
 
-    with st.form("ask", border=False):
-        prompt = st.text_input("Request", placeholder="Full scouting report on …", label_visibility="collapsed")
-        go = st.form_submit_button("Generate report", type="primary")
+
+def render() -> None:
+    ui.hero("Player scouting", "Scouting reports in plain English",
+            "Ask for any player in Europe's top five leagues. You get percentile ranks against players in "
+            "the same role, strengths and weaknesses, injury history and a written verdict.")
+
+    with st.container(key="card_askbox"):
+        with st.form("ask", border=False):
+            c1, c2 = st.columns([5, 2], vertical_alignment="bottom")
+            prompt = c1.text_input("Who do you want to scout?", placeholder="Full scouting report on …",
+                                   key="prompt_text")
+            go = c2.form_submit_button("Generate report", type="primary", icon=":material/search:",
+                                       use_container_width=True)
+        st.pills("Try", EXAMPLES, key="example", on_change=_use_example, label_visibility="collapsed")
+    go = go or st.session_state.pop("run_example", False)
 
     if go and prompt.strip():
         for k in ("report", "charts", "exports", "candidates"):
@@ -82,46 +97,40 @@ def render() -> None:
     rep: Report | None = st.session_state.get("report")
     if rep:
         _render_report(rep)
+    ui.footer("Stats: FotMob (Opta). Injuries: Transfermarkt. Percentiles compare a player with others in the "
+              "same role in the top five leagues this season. A personal, non-commercial project.")
 
 
 # --------------------------------------------------------------------------- report view
 def _render_report(rep: Report) -> None:
     p, a = rep.profile, rep.analysis or {}
-    st.divider()
-    left, right = st.columns([1, 4], vertical_alignment="center")
-    left.image(p.photo_url, width=120)
-    with right:
-        st.subheader(p.name)
-        st.caption(f"{p.position_label or ''} · {p.club or ''}{' (on loan)' if p.on_loan else ''}")
-        if a.get("headline"):
-            st.markdown(f"**{a['headline']}**")
-
-    c = st.columns(4)
-    c[0].metric("Age", p.age or "n/a")
-    c[1].metric("Market value", format_eur(p.market_value_eur))
-    c[2].metric("Contract until", p.contract_end.strftime("%b %Y") if p.contract_end else "n/a")
-    c[3].metric(f"{p.stats_competition or 'League'} mins", rep.minutes or "n/a")
-    st.caption(" · ".join(x for x in [
-        p.nationality, f"{p.preferred_foot} foot" if p.preferred_foot else None,
-        f"{p.height_cm} cm" if p.height_cm else None,
-        f"also plays {', '.join(p.other_positions)}" if p.other_positions else None,
-        f"Currently injured: {p.injury}" if p.injury else None] if x))
+    with st.container(key="card_player"):
+        ui.player_card(p.name, p.photo_url, [
+            (p.position_label, ""),
+            (f"{p.club}{' (on loan)' if p.on_loan else ''}" if p.club else None, ""),
+            (p.nationality, "plain"),
+            (f"{p.preferred_foot.capitalize()} foot" if p.preferred_foot else None, "plain"),
+            (f"{p.height_cm} cm" if p.height_cm else None, "plain"),
+            (f"Also plays {', '.join(p.other_positions)}" if p.other_positions else None, "plain"),
+            (f"Injured: {p.injury}" if p.injury else None, "alert"),
+        ], a.get("headline"))
+        ui.tiles([
+            ("Age", str(p.age or "n/a"), None),
+            ("Market value", format_eur(p.market_value_eur), None),
+            ("Contract until", p.contract_end.strftime("%b %Y") if p.contract_end else "n/a", None),
+            (f"{p.stats_competition or 'League'} minutes", f"{rep.minutes:,}" if rep.minutes else "n/a",
+             p.stats_season),
+        ])
     for n in rep.notes:
-        st.info(n)
+        st.info(n, icon=":material/info:")
 
-    tabs = st.tabs(["Overview", "Stats by category", "Strengths & weaknesses", "Injuries", "Scouting summary", "Export"])
-    with tabs[0]:
-        _overview(rep)
-    with tabs[1]:
-        _stats(rep)
-    with tabs[2]:
-        _points(rep)
-    with tabs[3]:
-        _injuries(rep)
-    with tabs[4]:
-        _summary(rep)
-    with tabs[5]:
-        _export(rep)
+    tabs = st.tabs([":material/donut_large: Overview", ":material/bar_chart: Stats",
+                    ":material/thumbs_up_down: Strengths & weaknesses", ":material/healing: Injuries",
+                    ":material/description: Summary", ":material/download: Export"])
+    for tab, (key, fn) in zip(tabs, [("overview", _overview), ("stats", _stats), ("points", _points),
+                                     ("injuries", _injuries), ("summary", _summary), ("export", _export)]):
+        with tab, st.container(key=f"card_{key}"):
+            fn(rep)
 
 
 def _overview(rep: Report) -> None:
@@ -130,6 +139,8 @@ def _overview(rep: Report) -> None:
         return
     pizza, _ = st.session_state.get("charts") or (None, None)
     if pizza:
+        if rep.pool:
+            st.caption(f"Percentile rank {rep.pool.label()}")
         st.image(pizza, use_container_width=True)
     else:
         st.info("Not enough metrics with percentiles to draw the pizza chart.")
@@ -146,7 +157,7 @@ def _stats(rep: Report) -> None:
     for cat in cats:
         fig = category_bars_plotly(rep.metrics, cat, rep.pool.label())
         if fig:
-            st.markdown(f"**{cat.value}**" + (" · your focus" if cat in focus_cats else ""))
+            st.markdown(f"#### {cat.value}" + (" :blue-badge[your focus]" if cat in focus_cats else ""))
             st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
     with st.expander("Table view"):
         st.dataframe(pd.DataFrame([{
@@ -158,27 +169,19 @@ def _stats(rep: Report) -> None:
         } for r in rep.metrics]), hide_index=True, use_container_width=True)
 
 
-def _point_list(points: list[Point], texts: dict, empty: str) -> None:
-    if not points:
-        st.caption(empty)
-    for pt in points:
-        st.markdown(f"**{pt.describe()}**" + (f"  \n{texts[pt.key]}" if texts.get(pt.key) else ""))
-
-
 def _points(rep: Report) -> None:
     if "percentiles" in rep.errors:
         st.warning(f"Unavailable: {rep.errors['percentiles']}")
         return
     a = rep.analysis or {}
-    l, r = st.columns(2)
+    l, r = st.columns(2, gap="medium")
     with l:
-        st.markdown("#### Strengths")
-        st.caption("80th percentile or higher")
-        _point_list(rep.strengths, a.get("strengths") or {}, "No metric at or above the 80th percentile.")
+        ui.metric_cards("Strengths", "80th percentile or higher", rep.strengths, a.get("strengths") or {},
+                        "No metric at or above the 80th percentile.")
     with r:
-        st.markdown("#### Weaknesses")
-        st.caption("30th percentile or lower")
-        _point_list(rep.weaknesses, a.get("weaknesses") or {}, "No metric at or below the 30th percentile.")
+        ui.metric_cards("Weaknesses", "30th percentile or lower", rep.weaknesses, a.get("weaknesses") or {},
+                        "No metric at or below the 30th percentile.")
+    st.caption("Bars are coloured by category, as in the charts. The grey mark is the 50th percentile.")
 
 
 def _injuries(rep: Report) -> None:
@@ -189,14 +192,15 @@ def _injuries(rep: Report) -> None:
         if s and s.current:
             st.info(f"FotMob lists a current injury: {s.current}")
         return
-    c = st.columns(4)
-    c[0].metric("Availability risk", f"{RISK_ICON.get(s.risk, '')} {s.risk}")
-    c[1].metric(f"Days out ({s.recent_seasons[-1]}–{s.recent_seasons[0]})", s.recent_days)
-    c[2].metric("Injuries (career)", s.count)
-    c[3].metric("Games missed (career)", s.total_games)
+    ui.tiles([
+        ("Availability risk", s.risk.capitalize(), None),
+        ("Days out", str(s.recent_days), f"{s.recent_seasons[-1]} to {s.recent_seasons[0]}"),
+        ("Injuries", str(s.count), "career"),
+        ("Games missed", str(s.total_games), "career"),
+    ], dot={0: RISK_COLOUR.get(s.risk, "#999999")})
     st.caption(f"Risk rule: {s.risk_reason}. See README for how risk is rated.")
     if s.recurring:
-        st.markdown(f"**Recurring:** {', '.join(s.recurring)}")
+        st.markdown("**Recurring:** " + " ".join(f":orange-badge[{x}]" for x in s.recurring))
     if rep.analysis and rep.analysis.get("injury_summary"):
         st.write(rep.analysis["injury_summary"])
     if rep.injuries:
@@ -214,12 +218,12 @@ def _summary(rep: Report) -> None:
         st.warning(rep.errors["analysis"])
         return
     a = rep.analysis or {}
-    if a.get("focus_answer"):
-        st.markdown(f"**On your question{f' ({rep.focus_note})' if rep.focus_note else ''}:** {a['focus_answer']}")
-    st.markdown(f"**Playing style.** {a.get('playing_style', '')}")
-    st.markdown(f"**Best role:** {a.get('best_role', '')}")
-    st.markdown(f"**System fit.** {a.get('system_fit', '')}")
-    st.markdown(f"**Verdict.** {a.get('verdict', '')}")
+    ui.text_blocks([
+        (f"On your question{f' ({rep.focus_note})' if rep.focus_note else ''}", a.get("focus_answer")),
+        ("Playing style", a.get("playing_style")),
+        ("Best role", a.get("best_role")),
+        ("System fit", a.get("system_fit")),
+    ], verdict=a.get("verdict"))
     if rep.unverified_numbers:
         st.caption(f"⚠️ Automated check: the text mentions {', '.join(rep.unverified_numbers)}, which couldn't be "
                    "matched to the data. Trust the charts and tables over the prose.")
@@ -230,7 +234,8 @@ def _summary(rep: Report) -> None:
 def _export(rep: Report) -> None:
     slug = rep.profile.name.lower().replace(" ", "-")
     if "exports" not in st.session_state:
-        if st.button("Prepare downloads"):
+        st.markdown("Download this report as a standalone web page or a PDF.")
+        if st.button("Prepare downloads", icon=":material/download:"):
             with st.spinner("Rendering HTML and PDF…"):
                 charts = st.session_state.get("charts")
                 html = to_html(rep, charts=charts)
@@ -244,8 +249,8 @@ def _export(rep: Report) -> None:
         return
     html, pdf = st.session_state.exports
     c = st.columns(2)
-    c[0].download_button("Download HTML", html, file_name=f"scouting-report-{slug}.html", mime="text/html",
+    c[0].download_button("Download HTML", html, icon=":material/html:", file_name=f"scouting-report-{slug}.html", mime="text/html",
                          use_container_width=True)
     if pdf:
-        c[1].download_button("Download PDF", pdf, file_name=f"scouting-report-{slug}.pdf",
+        c[1].download_button("Download PDF", pdf, icon=":material/picture_as_pdf:", file_name=f"scouting-report-{slug}.pdf",
                              mime="application/pdf", use_container_width=True)

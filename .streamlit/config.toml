@@ -5,4 +5,14 @@ headless = true
 gatherUsageStats = false
 
 [theme]
+base = "light"
 primaryColor = "#257de0"
+backgroundColor = "#f4f6fa"
+secondaryBackgroundColor = "#ffffff"
+textColor = "#191919"
+linkColor = "#1d6fd0"
+borderColor = "#dfe5ee"
+showWidgetBorder = true
+baseRadius = "10px"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Barlow Condensed:https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap"

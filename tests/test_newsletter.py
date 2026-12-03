@@ -281,8 +281,16 @@ def test_job_refuses_to_send_without_email_config(monkeypatch):
     assert J.main(["--date", "2026-12-03"]) == 2
 
 
+def test_job_refuses_localhost_unsubscribe_links(monkeypatch, email_cfg):
+    from jobs import send_newsletter as J
+    monkeypatch.setattr(email_cfg, "app_base_url", "http://localhost:8501")
+    monkeypatch.setattr(J, "get_store", lambda: MemoryStore())
+    assert J.main(["--date", "2026-12-03"]) == 2
+
+
 def test_job_skips_already_sent(monkeypatch, email_cfg):
     from jobs import send_newsletter as J
+    monkeypatch.setattr(email_cfg, "app_base_url", "https://scout.streamlit.app")
     store = MemoryStore()
     store.save_issue(Issue(DAY, 1, "P", "S", "h", "t", status="sent", sent_count=3))
     monkeypatch.setattr(J, "get_store", lambda: store)

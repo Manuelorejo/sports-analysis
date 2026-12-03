@@ -3,7 +3,7 @@
 A Streamlit app that writes data-driven scouting reports on any player, and a daily
 newsletter featuring a young player. Personal, non-commercial project.
 
-**Status:** stage 4 of 5 done (daily newsletter, email, subscribers).
+**Status:** all 5 stages built. Deployment steps below.
 
 | Stage | Scope | State |
 |---|---|---|
@@ -11,7 +11,7 @@ newsletter featuring a young player. Personal, non-commercial project.
 | 2 | Supabase schema, comparison-pool job, percentile engine, charts | done |
 | 3 | LLM analysis + full report in Streamlit | done |
 | 4 | Newsletter + email + subscribers | done |
-| 5 | GitHub Actions + deployment | next |
+| 5 | GitHub Actions + deployment | done |
 
 ## Setup (local)
 
@@ -297,6 +297,69 @@ confirm, so that mail-scanner bots that open links don't unsubscribe people.
 There's no double opt-in. That's fine for a personal list, but anyone can type in someone
 else's address.
 
+## Deployment
+
+The order matters: Supabase first, then the pool, then the app (its URL goes into the unsubscribe
+links), then the newsletter.
+
+### 1. Supabase
+Covered in "Supabase setup" above: run `supabase/migrations/001_init.sql` in the SQL editor, and
+copy the project URL and the **secret** key (`sb_secret_...`).
+
+### 2. GitHub Actions
+Repository → Settings → Secrets and variables → Actions.
+
+**Secrets:**
+
+| Secret | Used by |
+|---|---|
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | pool + newsletter |
+| `GROQ_API_KEY` | newsletter text (falls back to a template without it) |
+| `EMAIL_FROM` | newsletter |
+| `SMTP_USER`, `SMTP_PASSWORD` | if sending through Gmail |
+| `RESEND_API_KEY` | if sending through Resend |
+
+**Variables** (Variables tab; not secret):
+
+| Variable | Default | |
+|---|---|---|
+| `APP_BASE_URL` | none | the Streamlit URL from step 3. Scheduled sends refuse to run until it's set |
+| `EMAIL_PROVIDER` | `smtp` | or `resend` |
+| `NEWSLETTER_MAX_AGE`, `NEWSLETTER_MIN_MINUTES` | 21, 450 | |
+
+**Workflows** (`.github/workflows/`):
+
+| Workflow | When | What |
+|---|---|---|
+| `tests` | every push / PR | offline pytest, no secrets needed |
+| `build comparison pool` | Mondays 03:00 UTC, or Run workflow | refreshes the pool in Supabase (~45 min; players refreshed in the last 6 days are skipped, so a re-run resumes) |
+| `daily newsletter` | 07:00 UTC daily, or Run workflow | scheduled runs send. Manual runs offer `dry-run` (download the rendered email from the run's artifacts), `test` (one address) or `send` |
+
+First run: start *build comparison pool* by hand, then *daily newsletter* with mode `dry-run`,
+then `test` to your own address. GitHub emails the repository owner when a scheduled run fails.
+
+Free-tier notes: private repositories get 2,000 Actions minutes a month. This setup uses about
+300 (4 pool builds × ~60 min + 30 newsletters × ~2 min). Public repositories don't count
+minutes, but GitHub pauses their scheduled workflows after 60 days with no commits.
+
+### 3. Streamlit Community Cloud
+1. On share.streamlit.io, choose **Create app**, pick this repository, branch `main`, main file
+   `streamlit_app.py`. Under *Advanced settings*, choose Python 3.11.
+2. Paste your secrets in the TOML box. The template is in `.streamlit/secrets.toml.example`:
+   `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GROQ_API_KEY`, `APP_BASE_URL`. The app doesn't
+   send email, so it needs no email keys.
+3. Deploy, copy the app URL, and put it in `APP_BASE_URL`: the GitHub variable *and* the app's secrets.
+
+Free apps sleep after a few days without visitors. Someone following an unsubscribe link then
+sees Streamlit's "wake up" button first, and the page works after that.
+
+**Untested from the cloud:** FotMob and Transfermarkt were tested from a home connection.
+Some sites block data-centre IP addresses (GitHub Actions, Streamlit Cloud). If the pool build
+fails with HTTP 403s, or the app's injury tab says Transfermarkt is unavailable, that is the
+cause. The report still builds without the injury section. If it happens, the options are a
+self-hosted GitHub runner on your own machine for the jobs, or running the pool build locally
+(`python -m jobs.build_pool`), which writes to the same Supabase tables.
+
 ## Tests
 
 `pytest` runs entirely offline against saved responses in `tests/fixtures`
@@ -332,6 +395,8 @@ streamlit_app.py       Streamlit entry point
     whoscored.py       fallback stub
 jobs/                  build_pool.py (weekly), send_newsletter.py (daily)
 supabase/migrations/   001_init.sql
+.github/workflows/     tests.yml, build_pool.yml, newsletter.yml
+.streamlit/            config.toml, secrets.toml.example
 scripts/               resolve_cli.py, save_fixtures.py, chart_demo.py, report_cli.py
 tests/                 offline tests + fixtures
 ```

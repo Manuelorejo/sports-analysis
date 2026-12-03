@@ -1,0 +1,52 @@
+name: build comparison pool
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"          # Mondays 03:00 UTC (after the weekend's matches)
+  workflow_dispatch:
+    inputs:
+      leagues:
+        description: "FotMob league ids, space-separated (blank = all configured)"
+        required: false
+        default: ""
+      max_requests:
+        description: "Stop after this many player-page requests"
+        required: false
+        default: "2000"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-pool
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180           # full top-5 build is ~45 min at 2.5 s/request
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      LEAGUES: ${{ inputs.leagues }}
+      MAX_REQUESTS: ${{ inputs.max_requests || '2000' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Check secrets
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_SECRET_KEY" ]; then
+            echo "::error::Set the SUPABASE_URL and SUPABASE_SECRET_KEY repository secrets"; exit 1
+          fi
+      - name: Build pool
+        run: |
+          args=(--max-requests "$MAX_REQUESTS")
+          if [ -n "$LEAGUES" ]; then
+            if ! [[ "$LEAGUES" =~ ^[0-9\ ]+$ ]]; then echo "::error::leagues must be numbers"; exit 1; fi
+            args+=(--leagues $LEAGUES)
+          fi
+          python -m jobs.build_pool "${args[@]}"

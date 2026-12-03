@@ -1,0 +1,75 @@
+name: daily newsletter
+
+on:
+  schedule:
+    - cron: "0 7 * * *"          # 07:00 UTC daily (GitHub may start scheduled runs a few minutes late)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run = render only (download the artifact); test = send to one address; send = all subscribers"
+        type: choice
+        options: [dry-run, test, send]
+        default: dry-run
+      to:
+        description: "Address for mode=test"
+        required: false
+        default: ""
+      date:
+        description: "Issue date YYYY-MM-DD (blank = today, UTC)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: newsletter
+  cancel-in-progress: false
+
+jobs:
+  newsletter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+      EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+      # Non-secret settings: repository variables, with defaults (an empty value would break parsing).
+      APP_BASE_URL: ${{ vars.APP_BASE_URL || 'http://localhost:8501' }}
+      EMAIL_PROVIDER: ${{ vars.EMAIL_PROVIDER || 'smtp' }}
+      NEWSLETTER_MAX_AGE: ${{ vars.NEWSLETTER_MAX_AGE || '21' }}
+      NEWSLETTER_MIN_MINUTES: ${{ vars.NEWSLETTER_MIN_MINUTES || '450' }}
+      # Scheduled runs always send; manual runs default to a dry run.
+      MODE: ${{ github.event_name == 'schedule' && 'send' || inputs.mode }}
+      TEST_TO: ${{ inputs.to }}
+      ISSUE_DATE: ${{ inputs.date }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Run
+        run: |
+          args=()
+          if [ -n "$ISSUE_DATE" ]; then args+=(--date "$ISSUE_DATE"); fi
+          case "$MODE" in
+            dry-run) args+=(--dry-run --out newsletter-preview) ;;
+            test)    if [ -z "$TEST_TO" ]; then echo "::error::mode=test needs the 'to' input"; exit 1; fi
+                     args+=(--to "$TEST_TO") ;;
+            send)    ;;
+            *)       echo "::error::unknown mode $MODE"; exit 1 ;;
+          esac
+          python -m jobs.send_newsletter "${args[@]}"
+      - name: Upload preview
+        if: env.MODE == 'dry-run'
+        uses: actions/upload-artifact@v4
+        with:
+          name: newsletter-preview
+          path: newsletter-preview/
+          retention-days: 7

@@ -45,6 +45,11 @@ def main(argv: list[str] | None = None) -> int:
     if not a.dry_run and check_config():
         log.error("email not configured, missing: %s", ", ".join(check_config()))
         return 2
+    base = get_settings().app_base_url
+    if not (a.dry_run or test_to) and ("localhost" in base or "127.0.0.1" in base):
+        log.error("APP_BASE_URL is %s, so unsubscribe links wouldn't work for subscribers. "
+                  "Set it to the deployed Streamlit URL.", base)
+        return 2
 
     existing = store.get_issue(d)
     if existing and existing.status == "sent" and not (a.dry_run or test_to):

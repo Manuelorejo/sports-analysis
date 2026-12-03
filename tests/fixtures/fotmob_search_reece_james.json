@@ -1,0 +1,54 @@
+[
+ {
+  "title": {
+   "key": "all",
+   "value": "All"
+  },
+  "suggestions": [
+   {
+    "type": "player",
+    "id": "807729",
+    "score": 301059,
+    "name": "Reece James",
+    "isCoach": false,
+    "teamId": 8455,
+    "teamName": "Chelsea"
+   },
+   {
+    "type": "player",
+    "id": "463871",
+    "score": 300017,
+    "name": "Reece James",
+    "isCoach": false,
+    "teamId": 10163,
+    "teamName": "Sheffield Wednesday"
+   }
+  ]
+ },
+ {
+  "title": {
+   "key": "players",
+   "value": "Players"
+  },
+  "suggestions": [
+   {
+    "type": "player",
+    "id": "807729",
+    "score": 301059,
+    "name": "Reece James",
+    "isCoach": false,
+    "teamId": 8455,
+    "teamName": "Chelsea"
+   },
+   {
+    "type": "player",
+    "id": "463871",
+    "score": 300017,
+    "name": "Reece James",
+    "isCoach": false,
+    "teamId": 10163,
+    "teamName": "Sheffield Wednesday"
+   }
+  ]
+ }
+]

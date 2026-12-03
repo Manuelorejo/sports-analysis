@@ -1,0 +1,618 @@
+{
+ "id": 562727,
+ "name": "David Raya",
+ "birthDate": {
+  "utcTime": "1995-09-15T00:00:00.000Z",
+  "timezone": "UTC"
+ },
+ "contractEnd": {
+  "utcTime": "2028-06-30T00:00:00.000Z",
+  "timezone": "UTC"
+ },
+ "primaryTeam": {
+  "teamId": 9825,
+  "teamName": "Arsenal",
+  "onLoan": false,
+  "teamColors": {
+   "color": "#bd0510",
+   "colorAlternate": "#bd0510",
+   "colorAway": "#101010",
+   "colorAwayAlternate": "#ffffff"
+  }
+ },
+ "positionDescription": {
+  "positions": [
+   {
+    "strPos": {
+     "label": "Keeper",
+     "key": "keeper_long"
+    },
+    "strPosShort": {
+     "label": "GK",
+     "key": "keeper"
+    },
+    "occurences": 53,
+    "position": "11",
+    "isMainPosition": true,
+    "pitchPositionData": {
+     "right": 0.5,
+     "top": 0.9
+    }
+   }
+  ],
+  "primaryPosition": {
+   "label": "Keeper",
+   "key": "keeper_long"
+  },
+  "nonPrimaryPositions": []
+ },
+ "injuryInformation": null,
+ "playerInformation": [
+  {
+   "value": {
+    "numberValue": 183,
+    "key": null,
+    "fallback": "183 cm"
+   },
+   "title": "Height",
+   "translationKey": "height_sentencecase"
+  },
+  {
+   "value": {
+    "numberValue": 1,
+    "options": {},
+    "key": null,
+    "fallback": 1
+   },
+   "title": "Shirt",
+   "translationKey": "shirt"
+  },
+  {
+   "value": {
+    "numberValue": 31,
+    "options": {
+     "style": "unit",
+     "unit": "year",
+     "unitDisplay": "long"
+    },
+    "key": null,
+    "fallback": "31"
+   },
+   "title": "Age",
+   "translationKey": "age_sentencecase"
+  },
+  {
+   "value": {
+    "key": "right",
+    "fallback": "Right"
+   },
+   "title": "Preferred foot",
+   "translationKey": "preferred_foot"
+  },
+  {
+   "value": {
+    "key": null,
+    "fallback": "Spain"
+   },
+   "title": "Country",
+   "translationKey": "country_sentencecase",
+   "icon": {
+    "type": "country",
+    "id": "ESP"
+   },
+   "countryCode": "ESP",
+   "nationalTeamId": 6720
+  },
+  {
+   "value": {
+    "numberValue": 25887970,
+    "key": null,
+    "fallback": "€25.9m"
+   },
+   "title": "Market value",
+   "translationKey": "transfer_value"
+  },
+  {
+   "value": {
+    "dateValue": "2028-06-30",
+    "key": null,
+    "fallback": {
+     "utcTime": "2028-06-30T00:00:00.000Z",
+     "timezone": "UTC"
+    }
+   },
+   "title": "Contract end",
+   "translationKey": "contract_end"
+  }
+ ],
+ "mainLeague": {
+  "leagueId": 47,
+  "leagueName": "Premier League",
+  "season": "2026/2027",
+  "stats": [
+   {
+    "title": "Clean sheets",
+    "localizedTitleId": "clean_sheet_title",
+    "value": 7
+   },
+   {
+    "title": "Goals conceded",
+    "localizedTitleId": "goals_conceded",
+    "value": 10
+   },
+   {
+    "title": "Saved penalties",
+    "localizedTitleId": "saved_penalties",
+    "value": "1/1"
+   },
+   {
+    "title": "Rating",
+    "localizedTitleId": "rating",
+    "value": 7.27
+   },
+   {
+    "title": "Matches",
+    "localizedTitleId": "matches_uppercase",
+    "value": 13
+   },
+   {
+    "title": "Minutes played",
+    "localizedTitleId": "minutes_played",
+    "value": 1150
+   },
+   {
+    "title": "Yellow cards",
+    "localizedTitleId": "yellow_cards",
+    "value": 1
+   },
+   {
+    "title": "Red cards",
+    "localizedTitleId": "red_cards",
+    "value": 0
+   }
+  ]
+ },
+ "statSeasons": [
+  {
+   "seasonName": "2026/2027",
+   "tournaments": [
+    {
+     "name": "Premier League",
+     "tournamentId": 47,
+     "entryId": "0-0",
+     "hasDeepStats": true
+    },
+    {
+     "name": "Champions League",
+     "tournamentId": 42,
+     "entryId": "0-1",
+     "hasDeepStats": true
+    },
+    {
+     "name": "UEFA Nations League A",
+     "tournamentId": 9806,
+     "entryId": "0-2",
+     "hasDeepStats": true
+    }
+   ]
+  },
+  {
+   "seasonName": "2025/2026",
+   "tournaments": [
+    {
+     "name": "Premier League",
+     "tournamentId": 47,
+     "entryId": "1-0",
+     "hasDeepStats": true
+    },
+    {
+     "name": "Community Shield",
+     "tournamentId": 247,
+     "entryId": "1-1",
+     "hasDeepStats": true
+    },
+    {
+     "name": "Champions League",
+     "tournamentId": 42,
+     "entryId": "1-2",
+     "hasDeepStats": true
+    }
+   ]
+  },
+  {
+   "seasonName": "2024/2025",
+   "tournaments": [
+    {
+     "name": "Premier League",
+     "tournamentId": 47,
+     "entryId": "2-0",
+     "hasDeepStats": true
+    },
+    {
+     "name": "FA Cup",
+     "tournamentId": 132,
+     "entryId": "2-1",
+     "hasDeepStats": true
+    },
+    {
+     "name": "EFL Cup",
+     "tournamentId": 133,
+     "entryId": "2-2",
+     "hasDeepStats": true
+    },
+    {
+     "name": "Champions League",
+     "tournamentId": 42,
+     "entryId": "2-3",
+     "hasDeepStats": true
+    },
+    {
+     "name": "EURO",
+     "tournamentId": 50,
+     "entryId": "2-4",
+     "hasDeepStats": true
+    },
+    {
+     "name": "UEFA Nations League A",
+     "tournamentId": 9806,
+     "entryId": "2-5",
+     "hasDeepStats": true
+    }
+   ]
+  },
+  {
+   "seasonName": "2023/2024",
+   "tournaments": [
+    {
+     "name": "Premier League",
+     "tournamentId": 47,
+     "entryId": "3-0",
+     "hasDeepStats": true
+    },
+    {
+     "name": "Champions League",
+     "tournamentId": 42,
+     "entryId": "3-1",
+     "hasDeepStats": true
+    },
+    {
+     "name": "EURO Qualification qualification",
+     "tournamentId": 10607,
+     "entryId": "3-2",
+     "hasDeepStats": true
+    }
+   ]
+  },
+  {
+   "seasonName": "2022/2023",
+   "tournaments": [
+    {
+     "name": "Premier League",
+     "tournamentId": 47,
+     "entryId": "4-0",
+     "hasDeepStats": true
+    },
+    {
+     "name": "EFL Cup",
+     "tournamentId": 133,
+     "entryId": "4-1",
+     "hasDeepStats": true
+    }
+   ]
+  },
+  {
+   "seasonName": "2021/2022",
+   "tournaments": [
+    {
+     "name": "Premier League",
+     "tournamentId": 47,
+     "entryId": "5-0",
+     "hasDeepStats": true
+    },
+    {
+     "name": "FA Cup",
+     "tournamentId": 132,
+     "entryId": "5-1",
+     "hasDeepStats": true
+    }
+   ]
+  },
+  {
+   "seasonName": "2020/2021",
+   "tournaments": [
+    {
+     "name": "Championship",
+     "tournamentId": 48,
+     "entryId": "6-0",
+     "hasDeepStats": true
+    },
+    {
+     "name": "EFL Cup",
+     "tournamentId": 133,
+     "entryId": "6-1",
+     "hasDeepStats": true
+    }
+   ]
+  },
+  {
+   "seasonName": "2019/2020",
+   "tournaments": [
+    {
+     "name": "Championship",
+     "tournamentId": 48,
+     "entryId": "7-0",
+     "hasDeepStats": true
+    }
+   ]
+  },
+  {
+   "seasonName": "2018/2019",
+   "tournaments": [
+    {
+     "name": "Championship",
+     "tournamentId": 48,
+     "entryId": "8-0",
+     "hasDeepStats": true
+    },
+    {
+     "name": "FA Cup",
+     "tournamentId": 132,
+     "entryId": "8-1",
+     "hasDeepStats": true
+    }
+   ]
+  },
+  {
+   "seasonName": "2017/2018",
+   "tournaments": [
+    {
+     "name": "League One",
+     "tournamentId": 108,
+     "entryId": "9-0",
+     "hasDeepStats": false
+    }
+   ]
+  },
+  {
+   "seasonName": "2016/2017",
+   "tournaments": [
+    {
+     "name": "Championship",
+     "tournamentId": 48,
+     "entryId": "10-0",
+     "hasDeepStats": true
+    },
+    {
+     "name": "FA Cup",
+     "tournamentId": 132,
+     "entryId": "10-1",
+     "hasDeepStats": true
+    },
+    {
+     "name": "EFL Cup",
+     "tournamentId": 133,
+     "entryId": "10-2",
+     "hasDeepStats": false
+    }
+   ]
+  },
+  {
+   "seasonName": "2015/2016",
+   "tournaments": [
+    {
+     "name": "Championship",
+     "tournamentId": 48,
+     "entryId": "11-0",
+     "hasDeepStats": false
+    }
+   ]
+  },
+  {
+   "seasonName": "2014/2015",
+   "tournaments": [
+    {
+     "name": "Championship",
+     "tournamentId": 48,
+     "entryId": "12-0",
+     "hasDeepStats": false
+    }
+   ]
+  }
+ ],
+ "firstSeasonStats": {
+  "statsSection": {
+   "id": "stats-section",
+   "items": [
+    {
+     "display": "stats-group",
+     "items": [
+      {
+       "localizedTitleId": "saves",
+       "per90": 2.1130434782608694,
+       "percentileRank": 28.000000000000004,
+       "percentileRankPer90": 4,
+       "statFormat": "number",
+       "statValue": "27",
+       "title": "Saves"
+      },
+      {
+       "localizedTitleId": "save_percentage",
+       "per90": 72.97297297297297,
+       "percentileRank": 76,
+       "percentileRankPer90": 76,
+       "statFormat": "percent",
+       "statValue": "73.0",
+       "title": "Save percentage"
+      },
+      {
+       "localizedTitleId": "goals_conceded",
+       "per90": 0.782608695652174,
+       "percentileRank": 76,
+       "percentileRankPer90": 92,
+       "statFormat": "number",
+       "statValue": "10",
+       "title": "Goals conceded"
+      },
+      {
+       "localizedTitleId": "goals_prevented",
+       "per90": 0.047739131554313335,
+       "percentileRank": 52,
+       "percentileRankPer90": 44,
+       "statFormat": "fraction",
+       "statValue": "0.61",
+       "title": "Goals prevented"
+      },
+      {
+       "localizedTitleId": "clean_sheet_team_title",
+       "per90": 0.5478260869565217,
+       "percentileRank": 92,
+       "percentileRankPer90": 92,
+       "statFormat": "number",
+       "statValue": "7",
+       "title": "Clean sheets"
+      },
+      {
+       "localizedTitleId": "penalty_saves",
+       "per90": 0.0782608695652174,
+       "percentileRank": 100,
+       "percentileRankPer90": 100,
+       "statFormat": "number",
+       "statValue": "1",
+       "title": "Penalty saves"
+      },
+      {
+       "localizedTitleId": "penalty_goals_conceded",
+       "per90": 0,
+       "percentileRank": 100,
+       "percentileRankPer90": 100,
+       "statFormat": "number",
+       "statValue": "0",
+       "title": "Penalties conceded"
+      },
+      {
+       "localizedTitleId": "penalty_save_percent",
+       "per90": 100,
+       "percentileRank": 100,
+       "percentileRankPer90": 100,
+       "statFormat": "percent",
+       "statValue": "100.0",
+       "title": "Penalty saves %"
+      },
+      {
+       "localizedTitleId": "error_led_to_goal",
+       "per90": 0,
+       "percentileRank": 100,
+       "percentileRankPer90": 100,
+       "statFormat": "number",
+       "statValue": "0",
+       "title": "Error led to goal"
+      },
+      {
+       "localizedTitleId": "keeper_sweeper",
+       "per90": 1.0956521739130434,
+       "percentileRank": 80,
+       "percentileRankPer90": 76,
+       "statFormat": "number",
+       "statValue": "14",
+       "title": "Acted as sweeper"
+      },
+      {
+       "localizedTitleId": "keeper_high_claim",
+       "per90": 1.4086956521739131,
+       "percentileRank": 80,
+       "percentileRankPer90": 72,
+       "statFormat": "number",
+       "statValue": "18",
+       "title": "High claims"
+      }
+     ],
+     "localizedTitleId": "goalkeeping",
+     "title": "Goalkeeping",
+     "type": "stat-values"
+    },
+    {
+     "display": "stats-group",
+     "items": [
+      {
+       "localizedTitleId": "successful_passes",
+       "per90": 21.756521739130434,
+       "percentileRank": 64,
+       "percentileRankPer90": 52,
+       "statFormat": "number",
+       "statValue": "278",
+       "title": "Accurate passes"
+      },
+      {
+       "localizedTitleId": "successful_passes_accuracy",
+       "per90": 65.87677725118483,
+       "percentileRank": 68,
+       "percentileRankPer90": 68,
+       "statFormat": "percent",
+       "statValue": "65.9",
+       "title": "Pass accuracy"
+      },
+      {
+       "localizedTitleId": "long_balls_accurate",
+       "per90": 6.6521739130434785,
+       "percentileRank": 64,
+       "percentileRankPer90": 56.00000000000001,
+       "statFormat": "number",
+       "statValue": "85",
+       "title": "Accurate long balls"
+      },
+      {
+       "localizedTitleId": "long_ball_succeeeded_accuracy",
+       "per90": 37.94642857142857,
+       "percentileRank": 84,
+       "percentileRankPer90": 84,
+       "statFormat": "percent",
+       "statValue": "37.9",
+       "title": "Long ball accuracy"
+      },
+      {
+       "localizedTitleId": "expected_assists",
+       "per90": 0.0025055680585944133,
+       "percentileRank": 60,
+       "percentileRankPer90": 56.00000000000001,
+       "statFormat": "fraction",
+       "statValue": "0.03",
+       "title": "xA"
+      }
+     ],
+     "localizedTitleId": "distribution",
+     "title": "Distribution",
+     "type": "stat-values"
+    },
+    {
+     "display": "stats-group",
+     "items": [
+      {
+       "localizedTitleId": "yellow_cards",
+       "per90": 0.0782608695652174,
+       "percentileRank": 4,
+       "percentileRankPer90": 16,
+       "statFormat": "number",
+       "statValue": "1",
+       "title": "Yellow cards"
+      },
+      {
+       "localizedTitleId": "red_cards",
+       "per90": 0,
+       "percentileRank": 100,
+       "percentileRankPer90": 100,
+       "statFormat": "number",
+       "statValue": "0",
+       "title": "Red cards"
+      }
+     ],
+     "localizedTitleId": "discipline",
+     "title": "Discipline",
+     "type": "stat-values"
+    }
+   ],
+   "localizedTitleId": "season_performance",
+   "title": "Season performance",
+   "type": "grouped-stat-values"
+  }
+ }
+}

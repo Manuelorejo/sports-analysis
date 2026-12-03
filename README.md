@@ -1,0 +1,278 @@
+# Football Scouting Report Generator
+
+A Streamlit app that writes data-driven scouting reports on any player, and a daily
+newsletter featuring a young player. Personal, non-commercial project.
+
+**Status:** stage 3 of 5 done (LLM analysis, Streamlit report, HTML/PDF export).
+
+| Stage | Scope | State |
+|---|---|---|
+| 1 | GOAL API client, FotMob + Transfermarkt scrapers, caching, player resolver | done |
+| 2 | Supabase schema, comparison-pool job, percentile engine, charts | done |
+| 3 | LLM analysis + full report in Streamlit | done |
+| 4 | Newsletter + email + subscribers | next |
+| 5 | GitHub Actions + deployment | |
+
+## Setup (local)
+
+Requires Python 3.11+.
+
+```powershell
+py -3.11 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+copy .env.example .env    # then fill in the keys
+.venv\Scripts\python -m pytest -q
+```
+
+Try the resolver against live sources:
+
+```powershell
+.venv\Scripts\python -m scripts.resolve_cli "Lamine Yamal" "Bukayo Saka" "Rodri" "Florian Wirtz"
+.venv\Scripts\python -m scripts.resolve_cli --club Inter "Martinez"
+```
+
+Build (or top up) the comparison pool, then draw sample charts:
+
+```powershell
+.venv\Scripts\python -m jobs.build_pool                           # ~45 min for the top 5 leagues
+.venv\Scripts\python -m jobs.build_pool --leagues 47 --max-requests 40   # quick trial
+.venv\Scripts\python -m scripts.chart_demo "Lamine Yamal"         # writes PNGs to .cache/charts/
+```
+
+## Supabase setup
+
+1. Create a free project at supabase.com.
+2. SQL editor → paste and run `supabase/migrations/001_init.sql`.
+3. Project settings → API keys: copy the **Project URL** into `SUPABASE_URL` and the
+   **secret** key (`sb_secret_…`) into `SUPABASE_SECRET_KEY`. A legacy
+   `service_role` key in `SUPABASE_KEY` works too. Every table has row-level
+   security on with no policies, so only the secret key can read or write, and it is
+   only ever used server-side (Streamlit's Python process and GitHub Actions). This was
+   verified live: the publishable key sees 0 rows and can't insert.
+4. If you built a pool locally before adding Supabase, copy it across with
+   `python -m scripts.push_local_to_supabase`.
+
+Without Supabase settings, everything falls back to local SQLite files in `.cache/`
+(`pool.sqlite`, `ids.sqlite`). That's fine for development, but Streamlit Cloud
+loses those files on restart.
+
+| Table | Holds |
+|---|---|
+| `players`, `player_aliases` | cross-source id mapping + remembered search terms |
+| `http_cache` | parsed profiles/injuries that must survive restarts |
+| `pool_players` | one row per pool player per season: league, position group, minutes, metrics (JSON) |
+| `pool_runs` | log of pool builds (status, requests, errors) |
+| `subscribers`, `newsletter_issues` | newsletter (stage 4) |
+
+Generate a report from the command line, or run the app:
+
+```powershell
+.venv\Scripts\python -m scripts.report_cli "Full scouting report on Lamine Yamal" --html --pdf
+.venv\Scripts\python -m streamlit run streamlit_app.py      # http://localhost:8501
+```
+
+## Environment variables
+
+| Variable | Needed for | Notes |
+|---|---|---|
+| `GOAL_API_KEY` | optional cross-reference ids | free plan = 1,000 requests/day |
+| `GROQ_API_KEY` | request parsing + written analysis | must be in `.env` (or `st.secrets`): Streamlit doesn't see a key set only in your shell. Without it the report still builds, minus the prose |
+| `GROQ_MODEL` / `GROQ_FAST_MODEL` | LLM | defaults `openai/gpt-oss-120b` / `openai/gpt-oss-20b` |
+| `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) | storage | project URL |
+| `SUPABASE_SECRET_KEY` (or `SUPABASE_KEY`) | storage | server-side secret key; never the publishable key |
+| `MIN_DELAY_SECONDS` | scraping | per-host gap between real requests, default 2.5 |
+| `GOAL_API_RESERVE` | GOAL API | stop calling when this many requests are left today, default 50 |
+
+Locally these come from `.env`; on Streamlit Cloud from `st.secrets`; in GitHub
+Actions from repository secrets.
+
+## Data sources (what was found in testing, Dec 2026)
+
+| Source | Used for | How | Reliability |
+|---|---|---|---|
+| **FotMob** | search, profile, detailed position, all season stats incl. xG/xA, comparison pool | search JSON; player page's embedded `__NEXT_DATA__` JSON; league stat lists on `data.fotmob.com` | good; data is from Opta |
+| **Transfermarkt** | injury history | HTML search + injuries table (paginated) | good, plain `requests` |
+| **GOAL API** | optional id cross-reference only | REST, bearer token | **poor for scouting** (see below) |
+| WhoScored | fallback profile | not implemented; FotMob hasn't failed | — |
+
+**Why GOAL API is not the stats source.** It was the original plan, but tests on the
+free plan showed: player statistics have no season filter; `minutes` is null or 0;
+`passesAccuracy` is a count, not a percentage; national-team appearances are a
+separate "player" (searching "Lamine Yamal" only finds his Spain record); and club
+squads are incomplete (Barcelona's squad lists 23 entries without Yamal, Pedri or
+Raphinha, but with two coaches). Percentiles built on that would be misleading.
+FotMob provides consistent, league-scoped Opta numbers for both the player and the
+comparison pool, which is what percentiles need.
+
+**Scraping etiquette.** Realistic User-Agent, at least 2.5 s between real requests to
+the same host, retries with exponential backoff (honouring `Retry-After`), and an
+on-disk cache (`.cache/http_cache.sqlite`) so a repeat lookup costs nothing.
+TTLs: 24 h stats, 7 days profiles and searches, 14 days injuries. If a cached copy
+has expired and the site is down, the stale copy is served.
+
+Each source fails independently: a `SourceError` from one source turns into a
+"section unavailable" warning, never a crashed report.
+
+## Player resolution
+
+Names are messy across sites (accents, one-word names, namesakes). The resolver:
+
+1. Searches FotMob and scores each hit on name similarity (accent-insensitive)
+   plus FotMob's popularity score, with a bonus if you give a club hint.
+2. If the top two are within 10 points, e.g. "Martinez", it returns the
+   candidates so the UI can ask you which one you mean. "Reece James" resolves straight
+   to the Chelsea player because the Sheffield Wednesday namesake is far less popular.
+3. With the chosen FotMob profile (club, age), it finds the matching Transfermarkt
+   and GOAL API records: 60% name, 40% club, plus/minus for an exact or wrong age.
+   GOAL API national-team records are skipped.
+4. Saves the id mapping and the query alias, so the next lookup needs no search.
+   Mappings are re-checked after 30 days or when the player's club changes.
+
+## Positions (football background)
+
+Percentiles only mean something against players who do the same job, so each player
+is placed in one of eight groups: GK, CB (centre-back), FB (full-back / wing-back),
+DM (defensive midfielder, the shield in front of the defence), CM (box-to-box /
+central midfielder), AM (the "No. 10" behind the striker), W (winger), ST (striker).
+
+FotMob encodes a position as a pitch-grid code (`row*10 + column`), so a player's
+group follows from where they actually line up. For example, Mukiele 32 → FB,
+van Dijk 36 → CB, Palmer 85 → AM, Barcola 107 (wide forward) → W, Haaland 115 → ST.
+See `scout/positions.py`.
+
+## Percentiles
+
+**The pool.** Players in the same position group, from the configured leagues
+(default: Premier League, LaLiga, Bundesliga, Serie A, Ligue 1), with at least 900
+league minutes this season. Every chart states its pool, e.g.
+"vs. top-5-league wingers, 900+ mins, 2026/27 (n=143)". 900 minutes is ten full
+matches: below that, a couple of good or bad games distort per-90 numbers.
+
+**How the pool is built** (`jobs/build_pool.py`, weekly): FotMob publishes a
+league-wide minutes list, so one request per league finds everyone over the
+threshold. Then each player's page is read with the same parser the report
+uses, so the player and the pool are always measured the same way. That's roughly
+1,000 page requests at 2.5 s each, about 45 minutes. A run can be capped with
+`--max-requests`; the next run resumes, skipping players refreshed in the last
+6 days. Reports only ever read the stored pool.
+
+**Small groups are widened.** If a position group has fewer than 30 pool players,
+the most similar role is added and the chart label says so. In December 2026 only
+10 top-5-league players were listed as central attacking midfielders with 900+
+minutes, so AMs are compared with "attacking midfielders & wingers" (n=67).
+Fallbacks: AM↔W, CM↔DM, ST→AM/W (`scout/positions.py`).
+
+First full build (3 Dec 2026, top 5 leagues, 900+ mins): 459 players. By group:
+GK 77, CB 117, FB 69, DM 55, CM 36, AM 10, W 57, ST 38.
+
+**Team-dependent stats** (a keeper's saves and goals conceded mostly reflect the
+defence in front of him) are charted for context but never called a personal
+strength or weakness. Goals prevented is the keeper's own number.
+
+**Per 90.** Counting stats (tackles, shots, xG...) are divided by minutes and
+multiplied by 90, so a regular starter and a rotation player compare fairly.
+Rates (pass accuracy, save %, dribble success, duel win rate) are used as-is. A
+stat FotMob doesn't show for a player's position (no aerials on a winger's page)
+is left blank, not treated as zero.
+
+**Percentile.** The share of the pool the player beats, with ties counted as half.
+For "lower is better" stats (dispossessed, fouls, dribbled past, goals conceded) the
+scale is flipped, so a high percentile always means good. A metric with fewer than
+20 pool values gets no percentile. **Strengths** are ≥80th percentile, **weaknesses**
+≤30th. This is decided in Python, and the LLM is only asked to explain it.
+
+**Which metrics per position** (`scout/metrics.py`; comments there explain each):
+
+| Group | What it measures, and why |
+|---|---|
+| GK | goals prevented (goals conceded vs. the quality of shots faced: the best single shot-stopping number), save %, saves, high claims, sweeper actions, passing |
+| CB | aerial and ground duels, interceptions, tackles, clearances, dribbled past, then passing volume, accuracy and line-breaking passes |
+| FB | 1v1 defending + recoveries, plus attacking output: xA, chances created, crosses, dribbles, touches in the box |
+| DM | ball-winning (recoveries, interceptions, tackles, duels) and safe, progressive passing; dispossessed and fouls as risks |
+| CM | a bit of everything: passing, creation (xA), goal threat (npxG), dribbling, defensive work |
+| AM | creation (xA, chances, big chances), goal threat, dribbling, pressing in the final third |
+| W | npxG, shots, xA, chances, dribbles and success rate, box touches, crosses, pressing |
+| ST | npxG (penalties removed, since they inflate strikers' numbers), goals, shots, npxG per shot (shot quality), xGOT (finishing), box touches, aerials, link-up |
+
+**Charts** (`scout/charts/`): a percentile pizza (one slice per metric, coloured by
+category) and per-category bar panels. Both are labelled with percentile and value,
+and carry the pool definition in the footer. The colours come from a palette checked
+for colour-blind safety.
+
+## The report (stage 3)
+
+Flow: request -> parse (fast model, or a plain-text fallback) -> resolve -> FotMob
+profile + stats -> percentiles -> Transfermarkt injuries -> analysis (strong model)
+-> Streamlit tabs, with HTML and PDF export. Each section fails on its own: a
+Transfermarkt outage leaves the injury tab with a warning, a missing pool leaves the
+charts out, and so on.
+
+**What the LLM is and isn't allowed to do.** Strengths (80th percentile or higher)
+and weaknesses (30th or lower) are picked in Python; the model only explains them.
+It receives one JSON payload (prompts live in `scout/llm/prompts.py`) with every
+value rounded and every percentile already turned into a band word:
+
+| Band | Percentile |
+|---|---|
+| elite | 90+ |
+| very good | 75-89 |
+| above average | 60-74 |
+| average | 40-59 |
+| below average | 25-39 |
+| poor | 11-24 |
+| very poor | 0-10 |
+
+Models are loose with "top quartile"/"bottom decile" type phrases, so those are
+banned. After the model answers, `scout/llm/guard.py` checks that every number in
+the text appears in the payload and that no banned phrase is used; if either fails,
+the model gets one corrective retry. Anything still wrong is shown to the reader as
+a caution under the summary rather than hidden. Strength/weakness text for metrics
+the model wasn't given is dropped. Rate limits are retried with backoff.
+
+**Injury risk** (a simple, transparent rule, not a medical model): days missed over
+the current and previous two seasons, under 40 = low, under 120 = moderate, else
+high. One level is added when the same soft-tissue area (hamstring, groin, calf/Achilles,
+thigh) has been injured three or more times in that window, because recurring muscle
+injuries are the strongest simple predictor of the next one. Source: Transfermarkt,
+which is crowd-maintained and misses minor knocks.
+
+**Exports:** HTML (self-contained, images embedded) and PDF (xhtml2pdf, one bar
+chart per category so nothing is cut at the page edge).
+
+## Tests
+
+`pytest` runs entirely offline against saved responses in `tests/fixtures`
+(network access is blocked inside tests). Refresh fixtures with
+`python -m scripts.save_fixtures`.
+
+## Project layout
+
+```
+scout/
+  config.py            settings (.env / st.secrets)
+  positions.py         FotMob position code -> 8 groups
+  metrics.py           metric catalogue + per-position sets
+  resolver.py          cross-source player matching
+  store.py             id-mapping store (Supabase / SQLite)
+  db.py                pool storage (Supabase / SQLite)
+  cache.py             Supabase-backed cache for parsed results
+  pool.py              build + load the comparison pool
+  analytics/           per90.py, percentiles.py, classify.py, injuries.py
+  charts/              pizza.py, bars.py, interactive.py (Plotly), style.py
+  llm/                 client.py (Groq), prompts.py, guard.py
+  report.py            request parsing + report assembly
+  export.py            HTML / PDF
+  templates/           report.html
+app/                   report_page.py (Streamlit)
+streamlit_app.py       Streamlit entry point
+  sources/
+    http.py            cached session, per-host throttle, retries
+    fotmob.py          search, profile + stats parser, league stat lists
+    transfermarkt.py   search, injury history
+    goal_api.py        thin client with daily-quota guard
+    whoscored.py       fallback stub
+jobs/                  build_pool.py (weekly)
+supabase/migrations/   001_init.sql
+scripts/               resolve_cli.py, save_fixtures.py, chart_demo.py, report_cli.py
+tests/                 offline tests + fixtures
+```

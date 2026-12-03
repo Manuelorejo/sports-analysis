@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scouting report: {{ p.name }}</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm; }
+  body { font-family: {% if pdf %}Helvetica{% else %}system-ui, -apple-system, "Segoe UI", Arial, sans-serif{% endif %};
+         color: #191919; font-size: 10.5pt; line-height: 1.45; margin: 0; background: #ffffff; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: {% if pdf %}0{% else %}24px{% endif %}; }
+  h1 { font-size: 22pt; margin: 0 0 2px 0; }
+  h2 { font-size: 13pt; margin: 22px 0 8px 0; padding-bottom: 4px; border-bottom: 1px solid #e7e7e7; }
+  .muted { color: #666666; }
+  .small { font-size: 8.5pt; }
+  .headline { font-size: 12pt; margin: 8px 0 4px 0; }
+  table { border-collapse: collapse; width: 100%; }
+  .profile td { padding: 3px 10px 3px 0; vertical-align: top; }
+  .profile .k { color: #666666; width: 120px; }
+  .data th, .data td { text-align: left; padding: 4px 8px; border-bottom: 1px solid #e7e7e7; font-size: 9.5pt; }
+  .data th { color: #666666; font-weight: normal; }
+  .num { text-align: right; }
+  .point { margin: 0 0 8px 0; }
+  .point b { display: inline; }
+  .note { background: #f9f9f9; border-left: 3px solid #c2c2c2; padding: 6px 10px; margin: 6px 0; font-size: 9.5pt; }
+  .chart { {% if not pdf %}width: 100%; {% endif %}margin: 6px 0; }
+  .chartbox { text-align: center; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 9pt; border: 1px solid #c2c2c2; }
+</style>
+</head>
+<body><div class="wrap">
+
+<table><tr>
+  {% if photo %}<td style="width:110px; vertical-align:top;"><img src="{{ photo }}" width="96" alt="{{ p.name }}"></td>{% endif %}
+  <td style="vertical-align:top;">
+    <h1>{{ p.name }}</h1>
+    <div class="muted">{{ p.position_label or "" }} · {{ p.club or "" }}{% if p.on_loan %} (on loan){% endif %} · Scouting report, {{ r.generated_at }}</div>
+    {% if a and a.headline %}<p class="headline">{{ a.headline }}</p>{% endif %}
+  </td>
+</tr></table>
+
+<h2>Profile</h2>
+<table class="profile">
+  <tr><td class="k">Age</td><td>{{ p.age or "n/a" }}{% if p.birth_date %} (born {{ p.birth_date.strftime("%d %b %Y") }}){% endif %}</td>
+      <td class="k">Market value</td><td>{{ market_value }}</td></tr>
+  <tr><td class="k">Nationality</td><td>{{ p.nationality or "n/a" }}</td>
+      <td class="k">Contract until</td><td>{{ p.contract_end.strftime("%b %Y") if p.contract_end else "n/a" }}</td></tr>
+  <tr><td class="k">Position</td><td>{{ p.position_label or "n/a" }}{% if p.other_positions %} (also {{ p.other_positions|join(", ") }}){% endif %}</td>
+      <td class="k">Preferred foot</td><td>{{ p.preferred_foot or "n/a" }}</td></tr>
+  <tr><td class="k">Season</td><td>{{ r.minutes or "n/a" }} mins, {{ p.stats_competition or "" }} {{ p.stats_season or "" }}</td>
+      <td class="k">Height</td><td>{{ p.height_cm ~ " cm" if p.height_cm else "n/a" }}</td></tr>
+  {% if p.injury %}<tr><td class="k">Current status</td><td colspan="3">Injured: {{ p.injury }}</td></tr>{% endif %}
+</table>
+
+{% for n in r.notes %}<div class="note">{{ n }}</div>{% endfor %}
+
+<h2>Statistical profile</h2>
+{% if r.errors.percentiles %}
+  <div class="note">Percentiles unavailable: {{ r.errors.percentiles }}</div>
+{% else %}
+  <p class="muted small">Percentile rank {{ r.pool.label() }}. Per-90 minutes unless shown as %.</p>
+  {% if pizza %}<div class="chartbox"><img class="chart" src="{{ pizza }}"{% if pdf %} width="500"{% endif %} alt="Percentile pizza chart"></div>{% endif %}
+  {% if bars %}<div class="chartbox"><img class="chart" src="{{ bars }}" alt="Percentile bars by category"></div>{% endif %}
+  {% for src, w in bar_list %}<div class="chartbox"><img src="{{ src }}" width="{{ w }}" alt="Percentile bars"></div>{% endfor %}
+{% endif %}
+
+<h2>Strengths</h2>
+{% if r.strengths %}
+  {% for s in r.strengths %}
+  <div class="point"><b>{{ s.describe() }}</b>{% if a and a.strengths.get(s.key) %}<br>{{ a.strengths[s.key] }}{% endif %}</div>
+  {% endfor %}
+{% elif not r.errors.percentiles %}<p class="muted">No metric at or above the 80th percentile.</p>{% endif %}
+
+<h2>Weaknesses</h2>
+{% if r.weaknesses %}
+  {% for s in r.weaknesses %}
+  <div class="point"><b>{{ s.describe() }}</b>{% if a and a.weaknesses.get(s.key) %}<br>{{ a.weaknesses[s.key] }}{% endif %}</div>
+  {% endfor %}
+{% elif not r.errors.percentiles %}<p class="muted">No metric at or below the 30th percentile.</p>{% endif %}
+
+<h2>Injury history</h2>
+{% if r.errors.injuries %}<div class="note">{{ r.errors.injuries }}</div>{% endif %}
+{% if inj and inj.available %}
+  <p><span class="pill">Availability risk: {{ inj.risk }}</span>
+     <span class="muted small">&nbsp;{{ inj.risk_reason }}. {{ inj.count }} injuries, {{ inj.total_days }} days and {{ inj.total_games }} games missed in total.</span></p>
+  {% if a and a.injury_summary %}<p>{{ a.injury_summary }}</p>{% endif %}
+  {% if r.injuries %}
+  <table class="data">
+    <tr><th>Season</th><th>Injury</th><th>From</th><th>Until</th><th class="num">Days</th><th class="num">Games missed</th></tr>
+    {% for i in r.injuries %}
+    <tr><td>{{ i.season }}</td><td>{{ i.injury }}</td>
+        <td>{{ i.start.strftime("%d %b %Y") if i.start else "" }}</td>
+        <td>{{ i.end.strftime("%d %b %Y") if i.end else "ongoing" }}</td>
+        <td class="num">{{ i.days if i.days is not none else "" }}</td>
+        <td class="num">{{ i.games_missed if i.games_missed is not none else "" }}</td></tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="muted">No injuries recorded on Transfermarkt.</p>{% endif %}
+{% endif %}
+
+<h2>Scouting summary</h2>
+{% if r.errors.analysis %}<div class="note">{{ r.errors.analysis }}</div>{% endif %}
+{% if a %}
+  {% if a.focus_answer %}<p><b>On your question{% if r.focus_note %} ({{ r.focus_note }}){% endif %}:</b> {{ a.focus_answer }}</p>{% endif %}
+  <p><b>Playing style.</b> {{ a.playing_style }}</p>
+  <p><b>Best role:</b> {{ a.best_role }}</p>
+  <p><b>System fit.</b> {{ a.system_fit }}</p>
+  <p><b>Verdict.</b> {{ a.verdict }}</p>
+  {% if r.unverified_numbers %}<div class="note small">Automated check: the written analysis contains {{ r.unverified_numbers|join(", ") }}, which could not be matched to the data above. Trust the tables and charts over the prose.</div>{% endif %}
+{% endif %}
+
+<p class="muted small" style="margin-top:28px;">
+  Data: FotMob (Opta) for profile and season statistics, Transfermarkt for injuries.
+  Analysis written by an AI model from the numbers above. Strengths/weaknesses and all figures are computed directly from the data.
+</p>
+</div></body>
+</html>

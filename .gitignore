@@ -1,0 +1,11 @@
+# secrets
+.env
+.streamlit/secrets.toml
+
+# local state
+.venv/
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.sqlite

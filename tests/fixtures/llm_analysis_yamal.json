@@ -1,0 +1,18 @@
+{
+ "headline": "Lamine Yamal is a high-output winger who delivers elite attacking numbers but contributes little without the ball.",
+ "strengths": [
+  {"key": "non_penalty_xg", "text": "His non‑penalty xG sits at 0.54 per 90, the 99th percentile versus top-5-league wingers (median 0.18)."},
+  {"key": "shots", "text": "He attempts 5.89 shots per 90, elite at the 99th percentile."},
+  {"key": "made_up_metric", "text": "This key was not given and must be dropped."}
+ ],
+ "weaknesses": [
+  {"key": "recoveries", "text": "Recoveries stand at 2.69 per 90, very poor at the 8th percentile."},
+  {"key": "matchstats.headers.tackles", "text": "He makes 1.16 tackles per 90, below average and in the bottom quartile."}
+ ],
+ "playing_style": "An inverted winger who shoots often (5.89 per 90) and creates 3.35 chances per 90.",
+ "best_role": "Inverted right winger",
+ "system_fit": "Suits a possession side playing 4-3-3 that protects him defensively.",
+ "injury_summary": "He has missed 198 days in total, 152 of them across the last three seasons.",
+ "focus_answer": "",
+ "verdict": "Elite attacking output with clear defensive limits; he sits in the bottom quartile defensively and scored 23 goals last season."
+}

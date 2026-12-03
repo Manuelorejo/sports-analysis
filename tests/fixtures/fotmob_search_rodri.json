@@ -1,0 +1,126 @@
+[
+ {
+  "title": {
+   "key": "all",
+   "value": "All"
+  },
+  "suggestions": [
+   {
+    "type": "player",
+    "id": "675088",
+    "score": 301050,
+    "name": "Rodri",
+    "isCoach": false,
+    "teamId": 8634,
+    "teamName": "Barcelona"
+   },
+   {
+    "type": "player",
+    "id": "1419969",
+    "score": 300814,
+    "name": "Rodrigo Mendoza",
+    "isCoach": false,
+    "teamId": 9906,
+    "teamName": "Atlético Madrid"
+   },
+   {
+    "type": "player",
+    "id": "324578",
+    "score": 300744,
+    "name": "Rodrigo De Paul",
+    "isCoach": false,
+    "teamId": 960720,
+    "teamName": "Inter Miami CF"
+   },
+   {
+    "type": "referee",
+    "id": "1001076849",
+    "score": 300037,
+    "name": "Anzhony Rodrigues",
+    "ccode": "POR",
+    "leagueId": 61,
+    "leagueName": "Liga Portugal"
+   },
+   {
+    "type": "referee",
+    "id": "1001070213",
+    "score": 300037,
+    "name": "Manuel António Rodrigues Oliveira",
+    "ccode": "POR",
+    "leagueId": 61,
+    "leagueName": "Liga Portugal"
+   },
+   {
+    "type": "referee",
+    "id": "1001078111",
+    "score": 300016,
+    "name": "Rodrigo D'Alonso Ferreira",
+    "ccode": "BRA",
+    "leagueId": 268,
+    "leagueName": "Série A"
+   }
+  ]
+ },
+ {
+  "title": {
+   "key": "players",
+   "value": "Players"
+  },
+  "suggestions": [
+   {
+    "type": "player",
+    "id": "675088",
+    "score": 301050,
+    "name": "Rodri",
+    "isCoach": false,
+    "teamId": 8634,
+    "teamName": "Barcelona"
+   },
+   {
+    "type": "player",
+    "id": "1419969",
+    "score": 300814,
+    "name": "Rodrigo Mendoza",
+    "isCoach": false,
+    "teamId": 9906,
+    "teamName": "Atlético Madrid"
+   },
+   {
+    "type": "player",
+    "id": "324578",
+    "score": 300744,
+    "name": "Rodrigo De Paul",
+    "isCoach": false,
+    "teamId": 960720,
+    "teamName": "Inter Miami CF"
+   },
+   {
+    "type": "referee",
+    "id": "1001076849",
+    "score": 300037,
+    "name": "Anzhony Rodrigues",
+    "ccode": "POR",
+    "leagueId": 61,
+    "leagueName": "Liga Portugal"
+   },
+   {
+    "type": "referee",
+    "id": "1001070213",
+    "score": 300037,
+    "name": "Manuel António Rodrigues Oliveira",
+    "ccode": "POR",
+    "leagueId": 61,
+    "leagueName": "Liga Portugal"
+   },
+   {
+    "type": "referee",
+    "id": "1001078111",
+    "score": 300016,
+    "name": "Rodrigo D'Alonso Ferreira",
+    "ccode": "BRA",
+    "leagueId": 268,
+    "leagueName": "Série A"
+   }
+  ]
+ }
+]

@@ -79,11 +79,23 @@ class Settings(BaseSettings):
 
 
 def _streamlit_secrets() -> dict[str, str]:
-    """Return st.secrets as a flat dict when running under Streamlit, else {}."""
+    """Return st.secrets as a flat dict when running under Streamlit, else {}.
+
+    Top-level keys and keys one section down both count, so GROQ_API_KEY works
+    whether it is pasted at the top or under a heading such as [groq] or [secrets].
+    """
     try:
         import streamlit as st  # noqa: PLC0415
 
-        return {k.upper(): str(v) for k, v in st.secrets.items() if not isinstance(v, dict)}
+        flat: dict[str, str] = {}
+        for k, v in st.secrets.items():
+            if hasattr(v, "items"):
+                for k2, v2 in v.items():
+                    if not hasattr(v2, "items"):
+                        flat.setdefault(k2.upper(), str(v2))
+            else:
+                flat[k.upper()] = str(v)       # top level wins over sections
+        return flat
     except Exception:
         return {}
 

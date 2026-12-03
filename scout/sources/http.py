@@ -21,6 +21,14 @@ from scout.config import get_settings
 log = logging.getLogger(__name__)
 
 RETRY_STATUSES = {429, 500, 502, 503, 504}
+# Bot protection (e.g. AWS WAF in front of Transfermarkt) answers suspicious requests with
+# an empty "202 Accepted" challenge page that only a JavaScript browser can solve. We don't
+# try to get around it: wait, retry a couple of times, then report it plainly.
+CHALLENGE_RETRIES = 2
+
+
+def _is_challenge(r) -> bool:
+    return r.status_code == 202 or "x-amzn-waf-action" in {k.lower() for k in r.headers}
 
 
 class SourceError(RuntimeError):
@@ -122,6 +130,15 @@ def fetch(
         from_cache = bool(getattr(r, "from_cache", False))
         if on_response and not from_cache:
             on_response(r)
+        if _is_challenge(r):
+            if attempt < min(CHALLENGE_RETRIES, cfg.max_retries):
+                last_error = f"HTTP {r.status_code} bot check"
+                _backoff(attempt, r.headers.get("Retry-After"))
+                continue
+            raise SourceError(source, f"the site's bot protection blocked the request (HTTP {r.status_code} "
+                                      "challenge page). This usually clears after a few minutes; it is more "
+                                      "common from cloud servers than from a home connection.",
+                              status=r.status_code)
         if r.status_code == 200:
             log.debug("%s %s (%s)", source, r.url, "cache" if from_cache else "network")
             return Response(r.status_code, r.text, dict(r.headers), from_cache, r.url)

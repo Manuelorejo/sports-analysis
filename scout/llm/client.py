@@ -21,13 +21,23 @@ class LLMError(RuntimeError):
 
 
 @lru_cache(maxsize=1)
-def _client():
-    cfg = get_settings()
-    if not cfg.groq_api_key:
-        return None
+def _make_client(api_key: str):
     import groq  # noqa: PLC0415
 
-    return groq.Groq(api_key=cfg.groq_api_key, max_retries=5, timeout=90)
+    return groq.Groq(api_key=api_key, max_retries=5, timeout=90)
+
+
+def _client():
+    """The Groq client, or None without a key.
+
+    A missing key is re-checked on every call (settings are reloaded once), so a key
+    added to .env while Streamlit is running is picked up without a restart.
+    """
+    key = get_settings().groq_api_key
+    if not key:
+        get_settings.cache_clear()
+        key = get_settings().groq_api_key
+    return _make_client(key) if key else None
 
 
 def available() -> bool:

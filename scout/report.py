@@ -103,14 +103,15 @@ def build_report(res: Resolution, parsed: ParsedRequest | None = None, *, repo: 
     p = res.profile
     rep = Report(p, res.ids, resolve_minutes(p), parsed.focus, parsed.focus_note, notes=list(res.warnings))
 
-    _percentiles(rep, repo)
+    add_percentiles(rep, repo)
     _injuries(rep)
     if with_llm:
         _analysis(rep)
     return rep
 
 
-def _percentiles(rep: Report, repo: PoolRepo | None) -> None:
+def add_percentiles(rep: Report, repo: PoolRepo | None) -> None:
+    """Fill pool, pizza, metrics, strengths/weaknesses and caveat notes on `rep`."""
     cfg = get_settings()
     p = rep.profile
     if p.position_group is None:

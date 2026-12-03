@@ -58,7 +58,24 @@ class Settings(BaseSettings):
     pool_min_minutes: int = 900
 
     # --- Newsletter ---
-    newsletter_max_age: int = 21
+    newsletter_name: str = "One to Watch"
+    newsletter_max_age: int = 21            # age on the issue date
+    # Candidates come from the full league minute lists, not just the 900-minute pool:
+    # only ~30 under-21s clear 900 minutes in the top 5 leagues by December.
+    newsletter_min_minutes: int = 450
+    newsletter_leagues: list[int] | None = None   # None = same as pool_leagues
+    newsletter_max_profile_fetches: int = 40      # per run, while looking for an eligible player
+    app_base_url: str = "http://localhost:8501"   # public Streamlit URL, used for unsubscribe links
+
+    # --- Email ---
+    email_provider: str = "smtp"            # "smtp" (e.g. Gmail + app password) or "resend"
+    email_from: str | None = None           # e.g. "One to Watch <you@gmail.com>"
+    email_reply_to: str | None = None
+    resend_api_key: str | None = None
+    smtp_host: str = "smtp.gmail.com"
+    smtp_port: int = 465                    # implicit TLS; 587 uses STARTTLS
+    smtp_user: str | None = None
+    smtp_password: str | None = None        # Gmail: an app password, not your account password
 
 
 def _streamlit_secrets() -> dict[str, str]:

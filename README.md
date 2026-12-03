@@ -3,15 +3,15 @@
 A Streamlit app that writes data-driven scouting reports on any player, and a daily
 newsletter featuring a young player. Personal, non-commercial project.
 
-**Status:** stage 3 of 5 done (LLM analysis, Streamlit report, HTML/PDF export).
+**Status:** stage 4 of 5 done (daily newsletter, email, subscribers).
 
 | Stage | Scope | State |
 |---|---|---|
 | 1 | GOAL API client, FotMob + Transfermarkt scrapers, caching, player resolver | done |
 | 2 | Supabase schema, comparison-pool job, percentile engine, charts | done |
 | 3 | LLM analysis + full report in Streamlit | done |
-| 4 | Newsletter + email + subscribers | next |
-| 5 | GitHub Actions + deployment | |
+| 4 | Newsletter + email + subscribers | done |
+| 5 | GitHub Actions + deployment | next |
 
 ## Setup (local)
 
@@ -71,6 +71,14 @@ Generate a report from the command line, or run the app:
 .venv\Scripts\python -m streamlit run streamlit_app.py      # http://localhost:8501
 ```
 
+Newsletter (see "The daily newsletter" below):
+
+```powershell
+.venv\Scripts\python -m jobs.send_newsletter --dry-run               # writes .cache/newsletter/<date>.html/.txt
+.venv\Scripts\python -m jobs.send_newsletter --to you@example.com    # real email to one address, nothing stored
+.venv\Scripts\python -m jobs.send_newsletter                         # today's issue to all subscribers
+```
+
 ## Environment variables
 
 | Variable | Needed for | Notes |
@@ -80,6 +88,14 @@ Generate a report from the command line, or run the app:
 | `GROQ_MODEL` / `GROQ_FAST_MODEL` | LLM | defaults `openai/gpt-oss-120b` / `openai/gpt-oss-20b` |
 | `SUPABASE_URL` (or `NEXT_PUBLIC_SUPABASE_URL`) | storage | project URL |
 | `SUPABASE_SECRET_KEY` (or `SUPABASE_KEY`) | storage | server-side secret key; never the publishable key |
+| `APP_BASE_URL` | unsubscribe links | public Streamlit URL, e.g. `https://<app>.streamlit.app` |
+| `EMAIL_PROVIDER` | newsletter | `smtp` (default) or `resend` |
+| `EMAIL_FROM` | newsletter | e.g. `One to Watch <you@gmail.com>`; with Gmail it must be your Gmail address |
+| `SMTP_USER` / `SMTP_PASSWORD` | `smtp` provider | Gmail address + a Google **app password** (needs 2-step verification) |
+| `SMTP_HOST` / `SMTP_PORT` | `smtp` provider | default `smtp.gmail.com` / `465` |
+| `RESEND_API_KEY` | `resend` provider | needs a domain verified in Resend |
+| `EMAIL_REPLY_TO` | optional | |
+| `NEWSLETTER_MAX_AGE` / `NEWSLETTER_MIN_MINUTES` | newsletter | default 21 / 450 |
 | `MIN_DELAY_SECONDS` | scraping | per-host gap between real requests, default 2.5 |
 | `GOAL_API_RESERVE` | GOAL API | stop calling when this many requests are left today, default 50 |
 
@@ -239,6 +255,48 @@ which is crowd-maintained and misses minor knocks.
 **Exports:** HTML (self-contained, images embedded) and PDF (xhtml2pdf, one bar
 chart per category so nothing is cut at the page edge).
 
+## The daily newsletter (stage 4)
+
+Every morning one player aged 21 or under gets a short issue (about 250-400 words): who he
+is, what makes him special, his two or three standout numbers with percentiles, and one chart.
+
+**How the player is picked** (`scout/newsletter/picker.py`):
+- Candidates come from FotMob's minute lists for the newsletter leagues (default: the
+  pool leagues) with at least 450 league minutes. Why not the pool's 900? By December only
+  about 30 under-21s in the top five leagues have 900 minutes, which would last a month.
+  450 minutes is about five full games; the email says when the sample is small.
+- Age is checked on the issue date. Birth dates are cached for a year, so after the first
+  run most older players are skipped without a request.
+- He must never have been featured (`newsletter_issues.fotmob_id` is unique), and he must have
+  at least two position-relevant metrics at the 75th percentile or better. "What makes him
+  special" needs something to point at. Team-dependent metrics don't count.
+- The order is a shuffle seeded by the date, so a preview and the send pick the same player.
+
+**Writing.** Python picks the standouts and every number. The model writes the prose under
+the same guard as the full report (numbers must come from the data, no invented ranking
+words), plus a word-count check, with one corrective retry. Without a Groq key a plain
+template text is used, so the issue still goes out.
+
+**Storage and sending.** The first time an issue is generated (by the job or by someone
+opening the preview) it's stored as a draft. That claims the player, and the email sent at
+07:00 is exactly what the preview showed. Each subscriber gets their own email with their own
+unsubscribe link and a `List-Unsubscribe` header. The chart travels as an inline (CID)
+image, because Gmail and Outlook block embedded `data:` images. An issue that reached anyone
+is marked `sent`, so re-running the job never emails people twice.
+
+**Which email provider?**
+- **Gmail SMTP** (default) is the simplest for a personal project. Turn on 2-step
+  verification, create an app password, and set `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM`
+  (your Gmail address). The limit is about 500 recipients a day.
+- **Resend** needs a domain you own, verified in Resend's dashboard. The free plan allows 100
+  emails a day and 3,000 a month.
+
+**Streamlit pages.** *Newsletter* has the signup form and a "preview today's issue" toggle.
+*Unsubscribe* (`/unsubscribe?token=...`) is hidden from the menu. It asks for one click to
+confirm, so that mail-scanner bots that open links don't unsubscribe people.
+There's no double opt-in. That's fine for a personal list, but anyone can type in someone
+else's address.
+
 ## Tests
 
 `pytest` runs entirely offline against saved responses in `tests/fixtures`
@@ -258,12 +316,13 @@ scout/
   cache.py             Supabase-backed cache for parsed results
   pool.py              build + load the comparison pool
   analytics/           per90.py, percentiles.py, classify.py, injuries.py
-  charts/              pizza.py, bars.py, interactive.py (Plotly), style.py
+  charts/              pizza.py, bars.py, profile.py (newsletter), interactive.py (Plotly), style.py
   llm/                 client.py (Groq), prompts.py, guard.py
   report.py            request parsing + report assembly
+  newsletter/          picker.py, content.py, render.py, sender.py, issue.py, store.py
   export.py            HTML / PDF
-  templates/           report.html
-app/                   report_page.py (Streamlit)
+  templates/           report.html, newsletter.html, newsletter.txt
+app/                   report_page.py, newsletter_page.py, unsubscribe_page.py (Streamlit)
 streamlit_app.py       Streamlit entry point
   sources/
     http.py            cached session, per-host throttle, retries
@@ -271,7 +330,7 @@ streamlit_app.py       Streamlit entry point
     transfermarkt.py   search, injury history
     goal_api.py        thin client with daily-quota guard
     whoscored.py       fallback stub
-jobs/                  build_pool.py (weekly)
+jobs/                  build_pool.py (weekly), send_newsletter.py (daily)
 supabase/migrations/   001_init.sql
 scripts/               resolve_cli.py, save_fixtures.py, chart_demo.py, report_cli.py
 tests/                 offline tests + fixtures

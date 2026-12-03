@@ -26,5 +26,9 @@ def no_network(monkeypatch):
     monkeypatch.setattr("scout.db.supabase_client", lambda: None)
     monkeypatch.setattr("scout.cache.supabase_client", lambda: None)
     monkeypatch.setattr("scout.llm.client._client", lambda: None)
+    # Never send real email, whatever .env holds.
+    monkeypatch.setattr("scout.newsletter.sender.smtplib.SMTP_SSL", _blocked)
+    monkeypatch.setattr("scout.newsletter.sender.smtplib.SMTP", _blocked)
+    monkeypatch.setattr("scout.newsletter.sender.requests.Session", _blocked)
     import scout.cache
     scout.cache._memory.clear()

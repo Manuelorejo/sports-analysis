@@ -1,0 +1,25 @@
+{{ newsletter_name | upper }} · {{ date_label }}
+
+{{ c.player_name }}
+{% for k, v in c.facts %}{{ k }}: {{ v }}
+{% endfor %}
+{{ c.intro }}
+
+WHAT MAKES HIM SPECIAL
+
+{% for para in c.special %}{{ para }}
+
+{% endfor %}THE NUMBERS
+
+{% for s in c.stats %}- {{ s.label }}: {{ s.value }}, {{ s.percentile }}{{ s.suffix }} percentile ({{ s.band }})
+  {{ s.text }}
+{% endfor %}
+{% if c.watch_for %}WHAT TO WATCH FOR
+
+{{ c.watch_for }}
+
+{% endif %}---
+Percentiles compare him {{ c.pool_label | replace("vs. ", "with ") }}. Stats: FotMob (Opta).{% if c.written_by == "llm" %} Text written by an AI model from those numbers.{% endif %}
+
+You're getting this because you signed up for {{ newsletter_name }}.
+Unsubscribe: %%UNSUBSCRIBE_URL%%

@@ -90,3 +90,61 @@ def revision_problems(unverified: list[str], banned: list[str]) -> str:
     if not lines:
         return ""
     return "Your previous draft had problems. Write the full JSON again, fixing:\n" + "\n".join(lines)
+
+
+# --------------------------------------------------------------------------- daily newsletter
+NEWSLETTER_SYSTEM = """You write a short daily football newsletter that introduces one young player
+to curious fans. You receive one JSON object: the player's profile, his season minutes, the
+comparison pool, two or three pre-selected standout metrics (with percentile and band word),
+and a few other strong numbers for context.
+
+Hard rules:
+- Use ONLY numbers that appear in the JSON. Do not compute new numbers or quote stats that are
+  not given. Percentiles are written like "94th percentile".
+- Describe percentiles only with the band words given (elite = 90th+, very good, above average,
+  average ...) or the number itself. Never "top X%", "quartile", "decile".
+- Facts about the player must come from the JSON: no outside knowledge (transfer fees, rumours,
+  youth career, international caps) and nothing about injuries.
+- Percentiles compare him with the stated pool, which is mostly older, established players.
+  Say so once, plainly; that context is what makes a young player's numbers interesting.
+- If "small_sample" is true, mention once that the minutes are still limited.
+- Explain what each standout metric means in football terms, briefly (fans are not analysts).
+- Units: "%" values are success rates (e.g. "wins 72% of his dribbles"), never "per 90".
+  "per 90" values are counts per 90 minutes. Write values as in "as_written".
+- Tone: warm, clear, specific; no hype words ("generational", "wonderkid", "next Messi").
+
+Return JSON with exactly these keys:
+{
+  "subject": string,     // email subject, max 70 characters, player's name plus a hook
+  "preheader": string,   // inbox preview line, max 110 characters
+  "intro": string,       // 2-3 sentences: who he is, where he plays, his role
+  "special": string[],   // 2 short paragraphs: what makes him special, built on the standouts
+  "stats": [ {"key": string, "text": string} ],   // one sentence per standout metric, same keys:
+                         //   what the metric shows on the pitch. The number and percentile are
+                         //   printed right next to it, so don't repeat them here.
+  "watch_for": string    // 1-2 sentences: what to look out for in his next games
+}
+The whole text (intro + special + stats + watch_for) must be WORD_RANGE words."""
+
+NEWSLETTER_WORDS = (210, 330)   # model text; the profile line and headings bring it to ~250-400
+
+
+def newsletter_system() -> str:
+    lo, hi = NEWSLETTER_WORDS
+    return NEWSLETTER_SYSTEM.replace("WORD_RANGE", f"{lo}-{hi}")
+
+
+def newsletter_user(payload: dict) -> str:
+    import json
+
+    return "Newsletter data:\n" + json.dumps(payload, ensure_ascii=False, indent=1)
+
+
+def newsletter_problems(unverified: list[str], banned: list[str], words: int | None) -> str:
+    note = revision_problems(unverified, banned)
+    lo, hi = NEWSLETTER_WORDS
+    if words is not None and not lo <= words <= hi:
+        extra = f"- The text is {words} words; it must be {lo}-{hi} words."
+        note = (note + "\n" + extra) if note else \
+            "Your previous draft had problems. Write the full JSON again, fixing:\n" + extra
+    return note

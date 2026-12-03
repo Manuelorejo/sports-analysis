@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<title>{{ c.subject }}</title>
+<style>
+  @media only screen and (max-width: 620px) {
+    .container { width: 100% !important; }
+    .pad { padding-left: 18px !important; padding-right: 18px !important; }
+    .stack { display: block !important; width: 100% !important; }
+    .photo { margin-bottom: 12px !important; }
+  }
+</style>
+</head>
+<body style="margin:0;padding:0;background:#f3f4f6;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{ c.preheader }}&#8199;&#65279;&#847;&#8199;&#65279;&#847;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f3f4f6;">
+<tr><td align="center" style="padding:24px 8px;">
+<table role="presentation" class="container" width="600" cellpadding="0" cellspacing="0" border="0"
+       style="width:600px;max-width:600px;background:#ffffff;border-radius:10px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#191919;">
+
+  <!-- masthead -->
+  <tr><td class="pad" style="padding:22px 32px 8px 32px;border-bottom:1px solid #e7e7e7;">
+    <div style="font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#257de0;font-weight:700;">{{ newsletter_name }}</div>
+    <div style="font-size:13px;color:#666666;padding-bottom:10px;">{{ date_label }} · a young player worth knowing</div>
+  </td></tr>
+
+  <!-- player header -->
+  <tr><td class="pad" style="padding:22px 32px 6px 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+      {% if c.photo_url %}
+      <td class="stack" width="96" valign="top" style="width:96px;">
+        <img class="photo" src="{{ c.photo_url }}" width="84" height="84" alt="{{ c.player_name }}"
+             style="display:block;width:84px;height:84px;border-radius:42px;background:#eef2f7;border:0;">
+      </td>
+      {% endif %}
+      <td class="stack" valign="middle">
+        <h1 style="margin:0 0 6px 0;font-size:26px;line-height:1.2;color:#191919;">{{ c.player_name }}</h1>
+        <div style="font-size:14px;color:#666666;line-height:1.5;">
+          {{ c.facts | selectattr(0, "in", ["Age", "Club", "Position"]) | map(attribute=1) | join(" · ") }}
+        </div>
+      </td>
+    </tr></table>
+  </td></tr>
+
+  <!-- intro + what makes him special -->
+  <tr><td class="pad" style="padding:12px 32px 0 32px;font-size:16px;line-height:1.6;">
+    <p style="margin:0 0 14px 0;">{{ c.intro }}</p>
+    <h2 style="margin:18px 0 8px 0;font-size:18px;color:#191919;">What makes him special</h2>
+    {% for para in c.special %}<p style="margin:0 0 14px 0;">{{ para }}</p>{% endfor %}
+  </td></tr>
+
+  <!-- standout stats -->
+  <tr><td class="pad" style="padding:4px 32px 0 32px;">
+    <h2 style="margin:8px 0 10px 0;font-size:18px;color:#191919;">The numbers</h2>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    {% for s in c.stats %}
+      <tr><td style="padding:10px 0;border-top:1px solid #e7e7e7;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td width="88" valign="top" style="width:88px;">
+            <div style="font-size:26px;font-weight:700;line-height:1;color:#191919;">{{ s.percentile }}<span style="font-size:13px;vertical-align:top;line-height:1.4;">{{ s.suffix }}</span></div>
+            <div style="font-size:11px;color:#666666;text-transform:uppercase;letter-spacing:.04em;padding-top:3px;">percentile</div>
+          </td>
+          <td valign="top" style="font-size:15px;line-height:1.5;">
+            <strong>{{ s.label }}</strong> · {{ s.value }} <span style="color:#666666;">({{ s.band }})</span><br>
+            <span style="color:#333333;">{{ s.text }}</span>
+          </td>
+        </tr></table>
+      </td></tr>
+    {% endfor %}
+    </table>
+  </td></tr>
+
+  <!-- chart -->
+  {% if chart_src %}
+  <tr><td class="pad" style="padding:16px 32px 0 32px;">
+    <img src="{{ chart_src }}" width="536" alt="Percentile chart for {{ c.player_name }}: {% for s in c.stats %}{{ s.label }} {{ s.percentile }}{% if not loop.last %}, {% endif %}{% endfor %}"
+         style="display:block;width:100%;max-width:536px;height:auto;border:0;">
+  </td></tr>
+  {% endif %}
+
+  <!-- watch for -->
+  {% if c.watch_for %}
+  <tr><td class="pad" style="padding:16px 32px 0 32px;font-size:16px;line-height:1.6;">
+    <h2 style="margin:4px 0 8px 0;font-size:18px;color:#191919;">What to watch for</h2>
+    <p style="margin:0 0 6px 0;">{{ c.watch_for }}</p>
+  </td></tr>
+  {% endif %}
+
+  <!-- profile facts -->
+  <tr><td class="pad" style="padding:14px 32px 22px 32px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f7f8fa;border-radius:8px;">
+      <tr><td style="padding:12px 16px;font-size:13px;line-height:1.7;color:#333333;">
+        {% for k, v in c.facts %}<strong>{{ k }}:</strong> {{ v }}{% if not loop.last %}&nbsp;&nbsp;·&nbsp;&nbsp;{% endif %}{% endfor %}
+      </td></tr>
+    </table>
+  </td></tr>
+
+  <!-- footer -->
+  <tr><td class="pad" style="padding:16px 32px 24px 32px;border-top:1px solid #e7e7e7;font-size:12px;line-height:1.6;color:#666666;">
+    Percentiles compare him {{ c.pool_label | replace("vs. ", "with ") }}: the 50th is the middle of that group, 90th or higher is elite.
+    Stats: FotMob (Opta). Profile: FotMob.{% if c.written_by == "llm" %} Text written by an AI model from those numbers.{% endif %}<br><br>
+    You're getting this because you signed up for {{ newsletter_name }}, a personal, non-commercial project.
+    <a href="%%UNSUBSCRIBE_URL%%" style="color:#257de0;">Unsubscribe</a>
+  </td></tr>
+
+</table>
+</td></tr>
+</table>
+</body>
+</html>
